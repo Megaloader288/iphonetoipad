@@ -1,9 +1,10 @@
 #import "UIKit/UIKit.h"
+#include <sys/sysctl.h>
 @interface UIWindow (Fill43)
 - (void)applyFill43;
 @end
 
-#define DOM CFSTR("com.example.fill43")
+#define DOM CFSTR("com.navy.fill43")
 
 static BOOL gEnabled = YES, gOnlyCompat = YES;
 static int gSize = 0;      // 0 = 4:3, 1 = custom
@@ -38,7 +39,7 @@ static void prefsChanged(CFNotificationCenterRef c, void *o, CFStringRef n, cons
 static BOOL shouldApply(void) {
     static BOOL isPad, compat; static dispatch_once_t once;
     dispatch_once(&once, ^{
-        isPad = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad;
+        { char m[32] = {0}; size_t l = sizeof(m); sysctlbyname("hw.machine", m, &l, NULL, 0); isPad = strncmp(m, "iPad", 4) == 0; }
         NSArray *fam = [NSBundle.mainBundle objectForInfoDictionaryKey:@"UIDeviceFamily"];
         compat = fam.count && [fam containsObject:@1] && ![fam containsObject:@2];
     });
@@ -103,6 +104,6 @@ static BOOL resizeMode(void) { return shouldApply() && gDisplay == 0; }
 %ctor {
     loadPrefs();
     CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), NULL,
-        prefsChanged, CFSTR("com.example.fill43/prefschanged"), NULL,
+        prefsChanged, CFSTR("com.navy.fill43/prefschanged"), NULL,
         CFNotificationSuspensionBehaviorCoalesce);
 }
