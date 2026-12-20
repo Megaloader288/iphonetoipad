@@ -13,22 +13,25 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y build-essential fakeroot git curl perl rsync xz-utils unzip libtinfo5 || sudo apt-get install -y build-essential fakeroot git curl perl rsync xz-utils unzip
 
-      - name: Install Theos, toolchain and your SDK
+      - name: Install Theos (official script)
         run: |
-          git clone --recursive https://github.com/theos/theos.git $HOME/theos
-          echo "THEOS=$HOME/theos" >> $GITHUB_ENV
-          curl -L -o /tmp/tc.tar.xz https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain.tar.xz
-          mkdir -p $HOME/theos/toolchain
-          tar -xf /tmp/tc.tar.xz -C $HOME/theos/toolchain
-          mkdir -p $HOME/theos/sdks /tmp/sdkx
+          export THEOS=$HOME/theos
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          yes | bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)" || true
+          ls $THEOS
+          ls $THEOS/toolchain || true
+
+      - name: Add your iOS 9.3 SDK
+        run: |
+          mkdir -p $THEOS/sdks /tmp/sdkx
           unzip -q sdk.zip -d /tmp/sdkx
           if ls -d /tmp/sdkx/*.sdk >/dev/null 2>&1; then
-            cp -r /tmp/sdkx/*.sdk $HOME/theos/sdks/
+            cp -r /tmp/sdkx/*.sdk $THEOS/sdks/
           else
             INNER=$(dirname "$(find /tmp/sdkx -type d -name usr -path '*/usr' | head -n1)")
-            cp -r "$INNER" $HOME/theos/sdks/iPhoneOS9.3.sdk
+            cp -r "$INNER" $THEOS/sdks/iPhoneOS9.3.sdk
           fi
-          ls $HOME/theos/sdks
+          ls $THEOS/sdks
 
       - name: Build
         run: make clean package FINALPACKAGE=1
