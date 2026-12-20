@@ -50,9 +50,9 @@ static CGSize panelPixels(void) {
 static BOOL shouldApply(void) {
     static BOOL isPad, compat; static dispatch_once_t once;
     dispatch_once(&once, ^{
-        isPad = [hwModel() hasPrefix:@"iPad"];
+        isPad = [hwModel() hasPrefix:@"iPad"] && ![NSBundle.mainBundle.bundleIdentifier hasPrefix:@"com.apple."];
         NSArray *fam = [NSBundle.mainBundle objectForInfoDictionaryKey:@"UIDeviceFamily"];
-        compat = fam.count && [fam containsObject:@1] && ![fam containsObject:@2];
+        compat = !fam.count || ([fam containsObject:@1] && ![fam containsObject:@2]);
     });
     return gEnabled && isPad && (!gOnlyCompat || compat);
 }
@@ -125,7 +125,7 @@ static BOOL resizeMode(void) { return shouldApply() && gDisplay == 0; }
 
     // TEMP DEBUG popup, only in iPhone-only apps
     NSArray *fam = [NSBundle.mainBundle objectForInfoDictionaryKey:@"UIDeviceFamily"];
-    if (fam.count && [fam containsObject:@1] && ![fam containsObject:@2]) {
+    if (shouldApply()) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             NSString *s = [NSString stringWithFormat:@"model=%@\napply=%d mode=%d\nbounds=%@\nscale=%.1f\nnative=%@\nwindow=%@",
                 hwModel(), shouldApply(), gDisplay,
@@ -136,4 +136,42 @@ static BOOL resizeMode(void) { return shouldApply() && gDisplay == 0; }
             [a show];
         });
     }
+}
+
+// ---- Probe: dump SpringBoard's view tree when an app comes to the front ----
+#pragma clang diagnostic ignored "-Warc-performSelector-leaks"
+@interface UIView (Fill43Dump)
+- (id)recursiveDescription;
+@end
+
+static dispatch_source_t f43Timer;
+static NSString *f43Last;
+
+static void f43Probe(void) {
+    UIApplication *app = UIApplication.sharedApplication;
+    SEL fs = NSSelectorFromString(@"_accessibilityFrontMostApplication");
+    if (![app respondsToSelector:fs]) return;
+    id front = [app performSelector:fs];
+    NSString *bid = front ? [front performSelector:NSSelectorFromString(@"bundleIdentifier")] : nil;
+    if (!bid || [bid isEqualToString:f43Last]) return;
+    f43Last = bid;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        NSMutableString *out = [NSMutableString stringWithFormat:@"front=%@\nscreen=%@ scale=%.1f\n\n",
+            bid, NSStringFromCGRect(UIScreen.mainScreen.bounds), UIScreen.mainScreen.scale];
+        for (UIWindow *w in UIApplication.sharedApplication.windows) {
+            [out appendFormat:@"=== WINDOW %@ level=%.0f frame=%@\n%@\n\n",
+                NSStringFromClass([w class]), w.windowLevel, NSStringFromCGRect(w.frame), [w recursiveDescription]];
+        }
+        [out writeToFile:@"/var/mobile/Fill43-dump.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    });
+}
+
+__attribute__((constructor)) static void f43SpringBoardProbe(void) {
+    if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.apple.springboard"]) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        f43Timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, dispatch_get_main_queue());
+        dispatch_source_set_timer(f43Timer, dispatch_time(DISPATCH_TIME_NOW, 5 * NSEC_PER_SEC), 2 * NSEC_PER_SEC, NSEC_PER_SEC / 2);
+        dispatch_source_set_event_handler(f43Timer, ^{ f43Probe(); });
+        dispatch_resume(f43Timer);
+    });
 }
