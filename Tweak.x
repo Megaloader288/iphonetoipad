@@ -1,4 +1,7 @@
 #import "UIKit/UIKit.h"
+@interface UIWindow (Fill43)
+- (void)applyFill43;
+@end
 
 #define DOM CFSTR("com.example.fill43")
 
@@ -75,6 +78,7 @@ static BOOL resizeMode(void) { return shouldApply() && gDisplay == 0; }
 }
 
 // Scale to Fit / Stretch to Scale: app keeps its own layout, window is transformed.
+%new
 - (void)applyFill43 {
     if (!shouldApply() || gDisplay == 0) return;
     CGSize base = UIScreen.mainScreen.bounds.size;
