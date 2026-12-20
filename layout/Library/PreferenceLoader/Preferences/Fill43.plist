@@ -1,0 +1,15 @@
+{
+  entry = { cell = PSLinkCell; label = "Fill43"; };
+  items = (
+    { cell = PSGroupCell; label = "General"; footerText = "Relaunch an app after changing options."; },
+    { cell = PSSwitchCell; label = "Enabled"; key = enabled; default = 1; defaults = "com.example.fill43"; PostNotification = "com.example.fill43/prefschanged"; },
+    { cell = PSSwitchCell; label = "Only iPhone-only apps"; key = onlyCompat; default = 1; defaults = "com.example.fill43"; PostNotification = "com.example.fill43/prefschanged"; },
+    { cell = PSGroupCell; label = "Display"; footerText = "Resize: app re-lays out for the bigger screen. Scale to Fit: keeps 3:2, scaled up (bars remain). Stretch to Scale: stretches 3:2 to fill 4:3."; },
+    { cell = PSLinkListCell; label = "Mode"; key = display; default = 0; defaults = "com.example.fill43"; detail = PSListItemsController; validTitles = ("Resize", "Scale to Fit", "Stretch to Scale"); validValues = (0, 1, 2); PostNotification = "com.example.fill43/prefschanged"; },
+    { cell = PSLinkListCell; label = "Resolution scaling"; key = resIndex; default = 2; defaults = "com.example.fill43"; detail = PSListItemsController; validTitles = ("0.5x (fast)", "0.75x", "1x (default)", "1.5x", "2x (sharp)"); validValues = (0, 1, 2, 3, 4); PostNotification = "com.example.fill43/prefschanged"; },
+    { cell = PSGroupCell; label = "Target size"; },
+    { cell = PSLinkListCell; label = "Screen size"; key = mode; default = 0; defaults = "com.example.fill43"; detail = PSListItemsController; validTitles = ("4:3 (768x1024)", "Custom"); validValues = (0, 1); PostNotification = "com.example.fill43/prefschanged"; },
+    { cell = PSEditTextCell; label = "Width"; key = width; default = 768; defaults = "com.example.fill43"; keyboard = numbers; PostNotification = "com.example.fill43/prefschanged"; },
+    { cell = PSEditTextCell; label = "Height"; key = height; default = 1024; defaults = "com.example.fill43"; keyboard = numbers; PostNotification = "com.example.fill43/prefschanged"; }
+  );
+}
