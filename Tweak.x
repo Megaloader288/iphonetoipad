@@ -124,7 +124,6 @@ static BOOL resizeMode(void) { return shouldApply() && gDisplay == 0; }
         CFNotificationSuspensionBehaviorCoalesce);
 
     // TEMP DEBUG popup, only in iPhone-only apps
-    NSArray *fam = [NSBundle.mainBundle objectForInfoDictionaryKey:@"UIDeviceFamily"];
     if (shouldApply()) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 4 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
             NSString *s = [NSString stringWithFormat:@"model=%@\napply=%d mode=%d\nbounds=%@\nscale=%.1f\nnative=%@\nwindow=%@",
