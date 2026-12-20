@@ -1,0 +1,9 @@
+Package: com.example.fill43
+Name: Fill43
+Depends: mobilesubstrate
+Version: 0.0.1
+Architecture: iphoneos-arm
+Description: Stretch iPhone-only (3:2 compat) apps on iPad to fill the 4:3 screen
+Maintainer: Megaloader288
+Author: Megaloader288
+Section: Tweaks

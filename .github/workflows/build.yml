@@ -1,0 +1,16 @@
+name: Build Fill43
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Randomblock1/theos-action@v1
+      - run: make clean package FINALPACKAGE=1
+      - run: make clean package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Fill43-debs
+          path: packages/*.deb
