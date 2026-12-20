@@ -18,10 +18,8 @@ jobs:
           export THEOS=$HOME/theos
           echo "THEOS=$THEOS" >> $GITHUB_ENV
           yes | bash -c "$(curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos)" || true
-          ls $THEOS
-          ls $THEOS/toolchain || true
 
-      - name: Add your iOS 9.3 SDK
+      - name: Add your iOS 9.3 SDK and patch liblaunch
         run: |
           mkdir -p $THEOS/sdks /tmp/sdkx
           unzip -q sdk.zip -d /tmp/sdkx
@@ -31,7 +29,13 @@ jobs:
             INNER=$(dirname "$(find /tmp/sdkx -type d -name usr -path '*/usr' | head -n1)")
             cp -r "$INNER" $THEOS/sdks/iPhoneOS9.3.sdk
           fi
-          ls $THEOS/sdks
+          SDK=$(ls -d $THEOS/sdks/*9.3*.sdk | head -n1)
+          echo "SDK=$SDK"
+          ls $SDK/usr/lib/system | head -40
+          if [ ! -e $SDK/usr/lib/system/liblaunch.tbd ] && [ ! -e $SDK/usr/lib/system/liblaunch.dylib ]; then
+            echo "Creating liblaunch stub"
+            printf '%s\n' '---' 'archs: [ armv7, armv7s, arm64 ]' 'platform: ios' 'install-name: /usr/lib/system/liblaunch.dylib' 'current-version: 1' 'compatibility-version: 1' 'exports:' '  - archs: [ armv7, armv7s, arm64 ]' '    symbols: [ ]' '...' > $SDK/usr/lib/system/liblaunch.tbd
+          fi
 
       - name: Build
         run: make clean package FINALPACKAGE=1
