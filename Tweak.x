@@ -161,7 +161,7 @@ static void f43Probe(void) {
             [out appendFormat:@"=== WINDOW %@ level=%.0f frame=%@\n%@\n\n",
                 NSStringFromClass([w class]), w.windowLevel, NSStringFromCGRect(w.frame), [w recursiveDescription]];
         }
-        [out writeToFile:@"/var/mobile/Fill43-dump.txt" atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        [out writeToFile:[NSString stringWithFormat:@"/var/mobile/Fill43-dump-%@.txt", bid] atomically:YES encoding:NSUTF8StringEncoding error:nil];
     });
 }
 
