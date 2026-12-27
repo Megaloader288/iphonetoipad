@@ -175,3 +175,48 @@ __attribute__((constructor)) static void f43SpringBoardProbe(void) {
     });
 }
 
+
+// ---- In-app probe: window/layer geometry and screen-size related methods ----
+#import <objc/runtime.h>
+
+static void f43ListMethods(Class c, NSMutableString *out) {
+    unsigned int n = 0;
+    Method *ms = class_copyMethodList(c, &n);
+    [out appendFormat:@"-- %s (%u methods matching)\n", class_getName(c), n];
+    for (unsigned int i = 0; i < n; i++) {
+        NSString *s = NSStringFromSelector(method_getName(ms[i]));
+        NSString *l = s.lowercaseString;
+        if ([l rangeOfString:@"jail"].location != NSNotFound || [l rangeOfString:@"compat"].location != NSNotFound ||
+            [l rangeOfString:@"reference"].location != NSNotFound || [l rangeOfString:@"fixed"].location != NSNotFound ||
+            [l rangeOfString:@"zoom"].location != NSNotFound || [l rangeOfString:@"scale"].location != NSNotFound ||
+            [l rangeOfString:@"bounds"].location != NSNotFound || [l rangeOfString:@"size"].location != NSNotFound)
+            [out appendFormat:@"  %@\n", s];
+    }
+    free(ms);
+}
+
+__attribute__((constructor)) static void f43AppProbe(void) {
+    NSString *bid = NSBundle.mainBundle.bundleIdentifier;
+    if (!bid || [bid hasPrefix:@"com.apple."]) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 6 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
+        if (!shouldApply()) return;
+        NSMutableString *out = [NSMutableString stringWithFormat:@"app=%@\nscreen bounds=%@ scale=%.1f native=%@\n\n",
+            bid, NSStringFromCGRect(UIScreen.mainScreen.bounds), UIScreen.mainScreen.scale,
+            NSStringFromCGRect(UIScreen.mainScreen.nativeBounds)];
+        for (UIWindow *w in UIApplication.sharedApplication.windows) {
+            CALayer *l = w.layer;
+            [out appendFormat:@"WINDOW %@ frame=%@ bounds=%@ transform=%@ layer.bounds=%@ layer.pos=%@ m11=%.3f m22=%.3f m41=%.1f m42=%.1f contentsScale=%.1f\n",
+                NSStringFromClass([w class]), NSStringFromCGRect(w.frame), NSStringFromCGRect(w.bounds),
+                NSStringFromCGAffineTransform(w.transform), NSStringFromCGRect(l.bounds), NSStringFromCGPoint(l.position),
+                l.transform.m11, l.transform.m22, l.transform.m41, l.transform.m42, l.contentsScale];
+            [out appendFormat:@"  superlayer=%@\n", l.superlayer ? NSStringFromClass([l.superlayer class]) : @"nil"];
+        }
+        [out appendString:@"\n"];
+        f43ListMethods(object_getClass([UIScreen class]), out);
+        f43ListMethods([UIScreen class], out);
+        f43ListMethods([UIWindow class], out);
+        f43ListMethods([UIApplication class], out);
+        [out writeToFile:[NSString stringWithFormat:@"/var/mobile/Fill43-app-%@.txt", bid]
+              atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    });
+}
